@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prompter">
 <title>Prompter</title>
 <style>
 :root{--bg:#0e0e10;--card:#18181c;--line:#2c2c33;--ink:#f2f2f4;--mut:#9a9aa6;--acc:#ff3b47;--ok:#2fd27a}
@@ -32,7 +36,7 @@ select{background:#222228;border:1px solid var(--line);border-radius:10px;paddin
 .lvl{height:8px;background:#2a2a31;border-radius:6px;overflow:hidden;flex:1}
 .lvl i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
 #microw{display:none;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--mut)}
-#hudTop .lvl{flex:0 0 70px;height:6px}
+#hudLvl{position:absolute;top:calc(48px + env(safe-area-inset-top));left:14px;width:110px;height:5px}
 #msg{min-height:22px;margin-top:10px;font-size:14px;color:#ffb347}
 #sharebox{display:none;text-align:center}
 #qr{background:#fff;padding:10px;border-radius:12px;width:min(300px,80vw);image-rendering:pixelated;margin:6px auto;display:block}
@@ -58,7 +62,7 @@ select{background:#222228;border:1px solid var(--line);border-radius:10px;paddin
 @keyframes bl{50%{opacity:.2}}
 #count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:40vmin;font-weight:800;color:#fff;background:#000a}
 #thumb{position:absolute;right:10px;top:calc(56px + env(safe-area-inset-top));width:26vw;max-width:180px;border-radius:10px;border:2px solid #fff4;display:none;background:#111}
-#paused{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000c;padding:10px 18px;border-radius:12px;font-weight:700;font-size:22px;display:none}
+#paused{white-space:nowrap;position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:18px!important;background:#000c;padding:10px 18px;border-radius:12px;font-weight:700;font-size:22px;display:none}
 
 #result{width:100%;max-height:60vh;background:#000;border-radius:12px}
 #info{color:var(--mut);font-size:14px;margin-top:8px}
@@ -2384,6 +2388,8 @@ var qrcode = function() {
       <select id="cam"><option value="back">Back (best quality)</option><option value="front">Front</option></select></label>
     <label>Quality
       <select id="res"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">4K (if supported)</option></select></label>
+    <label>Frame rate
+      <select id="fps"><option value="24">24 fps (film look)</option><option value="25">25 fps (no flicker, India lights)</option><option value="30" selected>30 fps</option><option value="50">50 fps</option><option value="60">60 fps (smooth)</option></select></label>
     <label>Countdown
       <select id="cd"><option value="0">None</option><option value="3" selected>3 sec</option><option value="5">5 sec</option><option value="10">10 sec</option></select></label>
     <label>Microphone
@@ -2398,6 +2404,12 @@ var qrcode = function() {
   </div>
 
   <video id="preview" playsinline muted autoplay></video>
+  <div class="card" id="ctlbox" style="display:none">
+    <div style="font-weight:700;margin-bottom:4px">Camera controls</div>
+    <p class="sub" id="ctlnote" style="margin:0 0 10px"></p>
+    <div class="grid" id="ctl"></div>
+    <div class="row"><button id="bReset">Reset to auto</button></div>
+  </div>
   <div id="microw"><span id="micname">Mic</span><div class="lvl"><i></i></div></div>
   <div class="row">
     <button class="pri" id="bStart">● Start recording</button>
@@ -2408,6 +2420,7 @@ var qrcode = function() {
     <button class="ok" id="bLink">Get link + QR</button>
   </div>
   <div id="msg"></div>
+  <p id="tip" class="sub" style="display:none;margin-top:8px">Tip: for a full screen with no Safari bars, tap Share → <b>Add to Home Screen</b> and open Prompter from there. You can paste a prompter link into the script box there.</p>
 
   <div class="card" id="sharebox">
     <img id="qr" alt="QR code for this script">
@@ -2423,9 +2436,10 @@ var qrcode = function() {
     <div id="guide"></div>
     <video id="thumb" playsinline muted autoplay></video>
     <div class="hud" id="hudTop">
-      <div id="rec"><span id="dot"></span><span id="time">00:00</span><div class="lvl"><i></i></div></div>
+      <div id="rec"><span id="dot"></span><span id="time">00:00</span></div>
       <div id="spd"></div>
     </div>
+    <div class="lvl" id="hudLvl"><i></i></div>
     <div id="paused">Paused – tap to continue</div>
     <div class="hud" id="hudBot">
       <button id="bSlow" aria-label="Slower">−</button>
@@ -2455,7 +2469,8 @@ var qrcode = function() {
 <script>
 {
 const $ = id => document.getElementById(id);
-const S = ['fs','sp','cam','res','cd','gl','mh','mv','pv','ns'];
+const S = ['fs','sp','cam','res','fps','cd','gl','mh','mv','pv','ns'];
+let camPref = '', ctlVals = {};
 let micPref = '', ac = null, mraf = 0;
 let stream = null, rec = null, chunks = [], blob = null, file = null, wake = null;
 let pos = 0, playing = false, last = 0, maxPos = 0, raf = 0, recStart = 0, recording = false;
@@ -2467,7 +2482,7 @@ const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',
 const pxs = () => +val('sp') * 7 * (+val('fs') / 56);   // pixels per second
 
 function labels(){ $('fsV').textContent = val('fs') + 'px'; $('spV').textContent = val('sp'); }
-function save(){ try{ const o = {script: $('script').value, mic: val('mic') || micPref}; S.forEach(k => o[k] = val(k)); localStorage.setItem('prompter', JSON.stringify(o)); }catch(e){} }
+function save(){ try{ const o = {script: $('script').value, mic: val('mic') || micPref, camId: val('cam').startsWith('id:') ? val('cam') : camPref, ctl: ctlVals}; S.forEach(k => o[k] = val(k)); localStorage.setItem('prompter', JSON.stringify(o)); }catch(e){} }
 
 // ---------- encode / decode script in link ----------
 function b64e(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
@@ -2476,7 +2491,7 @@ function makeLink(){
   const p = new URLSearchParams();
   const sc = $('script').value;
   if (window.LZString) p.set('s', LZString.compressToEncodedURIComponent(sc)); else p.set('b', b64e(sc));
-  p.set('fs', val('fs')); p.set('sp', val('sp')); p.set('cam', val('cam')); p.set('res', val('res'));
+  p.set('fs', val('fs')); p.set('sp', val('sp')); p.set('cam', val('cam')); p.set('res', val('res')); p.set('fps', val('fps'));
   p.set('cd', val('cd')); p.set('gl', val('gl')); p.set('mh', val('mh') ? 1 : 0); p.set('mv', val('mv') ? 1 : 0); p.set('pv', val('pv') ? 1 : 0);
   return location.href.split('#')[0] + '#' + p.toString();
 }
@@ -2490,7 +2505,7 @@ function loadHash(){
     else if (p.get('t')) sc = p.get('t');
   }catch(e){ sc = null; }
   if (p.get('s') && !window.LZString) { msg('Could not load the script decoder. Check your internet and reload.'); return false; }
-  ['fs','sp','cam','res','cd','gl'].forEach(k => setVal(k, p.get(k)));
+  ['fs','sp','cam','res','fps','cd','gl'].forEach(k => setVal(k, p.get(k)));
   ['mh','mv','pv'].forEach(k => { if (p.has(k)) setVal(k, p.get(k) === '1'); });
   if (sc) { $('script').value = sc; return true; }
   return false;
@@ -2504,12 +2519,14 @@ async function getStream(){
   if (inApp) throw new Error('You opened this inside another app (WhatsApp/Instagram/scanner etc.). Tap ⋮ or Share → "Open in Chrome" / "Open in Safari", then try again.');
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the camera. Open the link in Chrome (Android) or Safari (iPhone).');
   const h = +val('res'), w = Math.round(h * 16 / 9);
-  const face = val('cam') === 'back' ? 'environment' : 'user';
+  const cv = val('cam'), devId = cv.startsWith('id:') ? cv.slice(3) : '';
+  const face = cv === 'front' ? 'user' : 'environment';
   const nr = val('ns') !== '0', micId = val('mic');
   const audio = {echoCancellation: nr, noiseSuppression: nr, autoGainControl: nr, channelCount: {ideal: 1}};
   if (micId) audio.deviceId = {exact: micId};
-  const base = {width: {ideal: w}, height: {ideal: h}, frameRate: {ideal: 30}};
+  const base = {width: {ideal: w}, height: {ideal: h}, frameRate: {ideal: +val('fps') || 30}};
   const tries = [
+    ...(devId ? [{video: {...base, deviceId: {exact: devId}}, audio}] : []),
     {video: {...base, facingMode: {exact: face}}, audio},
     {video: {...base, facingMode: face}, audio},
     {video: {...base, facingMode: face}, audio: micId ? {deviceId: {exact: micId}} : true},
@@ -2518,7 +2535,7 @@ async function getStream(){
   ];
   let err;
   for (const c of tries) {
-    try { stream = await navigator.mediaDevices.getUserMedia(c); await listMics(); startMeter(); return stream; }
+    try { stream = await navigator.mediaDevices.getUserMedia(c); await listMics(); await applySaved(); buildControls(); startMeter(); return stream; }
     catch (e) { err = e; if (e.name === 'NotAllowedError' || e.name === 'SecurityError') break; }
   }
   throw new Error(friendly(err));
@@ -2538,11 +2555,64 @@ function friendly(e){
 }
 async function listMics(){
   try {
-    const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+    const all = await navigator.mediaDevices.enumerateDevices();
+    const cams = all.filter(d => d.kind === 'videoinput' && d.label);
+    const cs = $('cam'), cc = cs.value.startsWith('id:') ? cs.value : (cs.value === 'front' ? 'front' : (camPref || cs.value));
+    cs.innerHTML = '<option value="back">Back (auto)</option><option value="front">Front</option>' + cams.map(d => `<option value="id:${esc(d.deviceId)}">Lens: ${esc(d.label)}</option>`).join('');
+    cs.value = [...cs.options].some(o => o.value === cc) ? cc : (cc === 'front' ? 'front' : 'back');
+    const ds = all.filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
     const sel = $('mic'), cur = sel.value || micPref;
     sel.innerHTML = '<option value="">Default (auto)</option>' + ds.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Microphone ' + (i + 1))}</option>`).join('');
     if (cur && ds.some(d => d.deviceId === cur)) sel.value = cur;
   } catch(e){}
+}
+const CTL = [
+  ['zoom','Zoom','n'],['torch','Light (torch)','b'],
+  ['whiteBalanceMode','White balance','m'],['colorTemperature','WB temperature (K)','n'],
+  ['exposureMode','Exposure','m'],['exposureCompensation','Exposure +/−','n'],['exposureTime','Shutter (exposure time)','n'],['iso','ISO','n'],
+  ['focusMode','Focus','m'],['focusDistance','Focus distance','n'],
+  ['brightness','Brightness','n'],['contrast','Contrast','n'],['saturation','Saturation','n'],['sharpness','Sharpness','n']
+];
+const NEEDS = {colorTemperature: ['whiteBalanceMode','manual'], exposureTime: ['exposureMode','manual'], iso: ['exposureMode','manual'], focusDistance: ['focusMode','manual']};
+const vtrack = () => stream?.getVideoTracks()[0];
+async function setCtl(k, v){
+  const t = vtrack(); if (!t) return;
+  const c = {[k]: v};
+  const caps = t.getCapabilities?.() || {};
+  if (NEEDS[k] && (caps[NEEDS[k][0]] || []).includes?.(NEEDS[k][1])) c[NEEDS[k][0]] = NEEDS[k][1];
+  try { await t.applyConstraints({advanced: [c]}); ctlVals[k] = v; if (c[NEEDS[k]?.[0]]) ctlVals[NEEDS[k][0]] = NEEDS[k][1]; save(); msg(''); }
+  catch(e){ msg('This phone did not accept ' + k + ' = ' + v); }
+}
+async function applySaved(){
+  const t = vtrack(); if (!t || !Object.keys(ctlVals).length) return;
+  const caps = t.getCapabilities?.() || {}, c = {};
+  for (const [k, v] of Object.entries(ctlVals)) if (k in caps) c[k] = v;
+  if (Object.keys(c).length) { try { await t.applyConstraints({advanced: [c]}); } catch(e){} }
+}
+function buildControls(){
+  const t = vtrack(), box = $('ctlbox'), wrap = $('ctl');
+  if (!t) return;
+  const caps = t.getCapabilities?.() || {}, st = t.getSettings?.() || {};
+  const have = CTL.filter(([k, , ty]) => caps[k] !== undefined && !(ty === 'n' && (caps[k].max === undefined || caps[k].max === caps[k].min)) && !(ty === 'm' && !(caps[k].length > 0)));
+  const fr = caps.frameRate?.max ? `Max frame rate here: ${Math.round(caps.frameRate.max)} fps. ` : '';
+  const missing = ['ISO','shutter','WB temperature'].filter((n, i) => !have.some(([k]) => k === ['iso','exposureTime','colorTemperature'][i]));
+  $('ctlnote').textContent = fr + (have.length ? 'Showing what this phone lets the browser control.' : 'This browser gives no extra camera controls.') + (missing.length ? ' Not available in this browser: ' + missing.join(', ') + '.' : '');
+  wrap.innerHTML = have.map(([k, name, ty]) => {
+    const cur = st[k];
+    if (ty === 'b') return `<label class="chk"><input type="checkbox" data-k="${k}" ${cur ? 'checked' : ''}> ${name}</label>`;
+    if (ty === 'm') return `<label>${name}<select data-k="${k}">${caps[k].map(m => `<option ${m === cur ? 'selected' : ''}>${esc(String(m))}</option>`).join('')}</select></label>`;
+    const c = caps[k], step = c.step || ((c.max - c.min) / 100), v = cur ?? c.min;
+    return `<label>${name} <span class="val" id="v_${k}">${+(+v).toFixed(2)}</span><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${step}" value="${v}"></label>`;
+  }).join('');
+  wrap.querySelectorAll('[data-k]').forEach(e => {
+    const k = e.dataset.k;
+    if (e.type === 'range') {
+      e.addEventListener('input', () => $('v_' + k).textContent = +(+e.value).toFixed(2));
+      e.addEventListener('change', () => setCtl(k, +e.value));
+    } else if (e.type === 'checkbox') e.addEventListener('change', () => setCtl(k, e.checked));
+    else e.addEventListener('change', () => setCtl(k, e.value));
+  });
+  box.style.display = 'block';
 }
 function micLabel(){ const t = stream?.getAudioTracks()[0]; return t ? (t.label || 'Microphone') : 'No microphone'; }
 function startMeter(){
@@ -2613,7 +2683,7 @@ function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList
 function layout(){
   const t = $('text'), H = innerHeight, g = H * (+val('gl') / 100);
   t.style.fontSize = val('fs') + 'px';
-  t.style.paddingTop = g + 'px';
+  t.style.paddingTop = Math.max(0, g - (+val('fs')) * 0.68) + 'px';
   t.style.paddingBottom = (H - g) + 'px';
   $('guide').style.top = g + 'px';
   $('stage').style.transform = `scale(${val('mh') ? -1 : 1},${val('mv') ? -1 : 1})`;
@@ -2651,6 +2721,7 @@ async function begin(withCam){
     catch (e) { msg(e.message || friendly(e)); return; }
   }
   $('rec').style.visibility = withCam ? 'visible' : 'hidden';
+  $('hudLvl').style.display = withCam ? 'block' : 'none';
   $('thumb').style.display = (withCam && val('pv')) ? 'block' : 'none';
   if (withCam) { $('thumb').srcObject = stream; $('thumb').play?.().catch(()=>{}); }
   render(); show('prompt'); pos = 0; playing = false; last = 0;
@@ -2675,7 +2746,15 @@ function toggle(){ if ($('count').style.display === 'flex') return; playing = !p
 // ---------- events ----------
 ['fs','sp'].forEach(k => $(k).addEventListener('input', () => { labels(); save(); }));
 S.forEach(k => $(k).addEventListener('change', save));
-$('script').addEventListener('input', save);
+$('script').addEventListener('input', () => {
+  const v = $('script').value.trim();
+  if (/^https?:\/\/\S+#(s|b)=/.test(v) && !/\s/.test(v)) {
+    const old = location.hash; history.replaceState(null, '', '#' + v.split('#')[1]);
+    if (loadHash()) msg('Script loaded from link ✓'); else $('script').value = v;
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  save();
+});
 $('bStart').onclick = () => begin(true);
 $('bOnly').onclick = () => begin(false);
 $('bCheck').onclick = async () => {
@@ -2683,8 +2762,9 @@ $('bCheck').onclick = async () => {
   try { await getStream(); const v = $('preview'); v.srcObject = stream; v.style.display = 'block'; v.play?.().catch(()=>{}); msg('Camera working ✓ ' + (camInfo() || '') + '  ·  Mic: ' + micLabel() + ' — speak and watch the green bar.'); }
   catch (e) { msg(e.message || friendly(e)); }
 };
-['cam','mic','ns','res'].forEach(k => $(k).addEventListener('change', () => { if (k === 'mic') micPref = val('mic'); save(); if (stream && $('preview').style.display === 'block') $('bCheck').onclick(); }));
+['cam','mic','ns','res','fps'].forEach(k => $(k).addEventListener('change', () => { if (k === 'mic') micPref = val('mic'); if (k === 'cam') camPref = val('cam').startsWith('id:') ? val('cam') : ''; save(); if (stream && $('preview').style.display === 'block') $('bCheck').onclick(); }));
 navigator.mediaDevices?.addEventListener?.('devicechange', listMics);
+$('bReset').onclick = () => { ctlVals = {}; save(); $('bCheck').onclick(); };
 $('bLink').onclick = () => {
   msg(''); save();
   if (!$('script').value.trim()) { msg('Paste a script first.'); return; }
@@ -2730,10 +2810,12 @@ $('bAgain').onclick = () => begin(true);
 $('bBack').onclick = () => show('setup');
 
 // ---------- start ----------
-try { const o = JSON.parse(localStorage.getItem('prompter') || 'null'); if (o) { setVal('script', o.script); S.forEach(k => setVal(k, o[k])); micPref = o.mic || ''; } } catch(e){}
+try { const o = JSON.parse(localStorage.getItem('prompter') || 'null'); if (o) { setVal('script', o.script); S.forEach(k => setVal(k, o[k])); micPref = o.mic || ''; camPref = o.camId || ''; ctlVals = o.ctl || {}; } } catch(e){}
 const fromLink = loadHash();
 listMics();
 labels();
+const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+if (/iPhone|iPad/.test(navigator.userAgent) && !standalone && !inApp && window.isSecureContext) $('tip').style.display = 'block';
 if (inApp) msg('⚠ Opened inside another app. Camera may not work here: tap ⋮ / Share → "Open in Chrome" or "Open in Safari".');
 else if (!window.isSecureContext) msg('⚠ Opened as a file, not from an https link, so the camera will be blocked. Host it on GitHub Pages first.');
 if (fromLink && !inApp && window.isSecureContext) { save(); msg('Script loaded ✓ Put the phone in position and tap Start recording.'); $('bStart').scrollIntoView(); }
