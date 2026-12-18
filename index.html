@@ -3,76 +3,277 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Prompter">
 <title>Prompter</title>
 <style>
-:root{--bg:#0e0e10;--card:#18181c;--line:#2c2c33;--ink:#f2f2f4;--mut:#9a9aa6;--acc:#ff3b47;--ok:#2fd27a}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-button,select,input,textarea{font:inherit;color:inherit}
-button{border:0;border-radius:12px;padding:12px 16px;min-height:46px;background:#2a2a31;cursor:pointer;font-weight:600}
-button.pri{background:var(--acc);color:#fff}
-button.ok{background:var(--ok);color:#04140b}
-button:disabled{opacity:.45}
+:root{color-scheme:light dark;
+--bg:#eef1f7;--ink:#0b0b10;--ink2:rgba(28,28,40,.62);--ink3:rgba(28,28,40,.32);--sep:rgba(20,20,40,.09);
+--blue:#007aff;--red:#ff3b30;--green:#34c759;
+--glass:rgba(255,255,255,.42);--glass2:rgba(255,255,255,.88);--edge:rgba(255,255,255,.9);--edge2:rgba(255,255,255,.45);
+--hi:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,0) 38%);--sh:0 12px 34px rgba(30,40,80,.14),0 2px 6px rgba(30,40,80,.06);
+--fill:rgba(118,118,140,.15);--sheet:rgba(248,249,252,.72);--tint:rgba(0,122,255,.12);--tintr:rgba(255,59,48,.12);
+--b1:#8fbaff;--b2:#ffb6cf;--b3:#a6ecd4;--b4:#ffd29e}
+@media (prefers-color-scheme:dark){:root{
+--bg:#05060a;--ink:#fff;--ink2:rgba(235,235,245,.62);--ink3:rgba(235,235,245,.3);--sep:rgba(255,255,255,.08);
+--blue:#0a84ff;--red:#ff453a;--green:#30d158;
+--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.2);--edge:rgba(255,255,255,.28);--edge2:rgba(255,255,255,.08);
+--hi:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 40%);--sh:0 12px 34px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3);
+--fill:rgba(255,255,255,.09);--sheet:rgba(30,30,36,.66);--tint:rgba(10,132,255,.22);--tintr:rgba(255,69,58,.22);
+--b1:#173a8f;--b2:#5c1d43;--b3:#0c4d4a;--b4:#5a3510}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+html,body{margin:0;color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:clip}
+#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+radial-gradient(42% 32% at 12% 8%,var(--b1),transparent 72%),
+radial-gradient(46% 36% at 92% 22%,var(--b2),transparent 72%),
+radial-gradient(52% 40% at 15% 62%,var(--b3),transparent 72%),
+radial-gradient(48% 38% at 88% 88%,var(--b4),transparent 72%),var(--bg)}
+button,select,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .screen{display:none}.screen.on{display:block}
-#setup,#done{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
-h1{font-size:28px;margin:4px 0 2px;letter-spacing:-.02em}
-.sub{color:var(--mut);margin:0 0 14px;font-size:14px}
-textarea{width:100%;min-height:190px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:16px;line-height:1.5;resize:vertical}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
-label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
-label.chk{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:40px}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
-input[type=range]{width:100%;accent-color:var(--acc)}
-select{background:#222228;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.row button{flex:1 1 150px}
-#preview{width:100%;max-height:46vh;background:#000;border-radius:12px;display:none;object-fit:contain;margin-top:10px}
-.lvl{height:8px;background:#2a2a31;border-radius:6px;overflow:hidden;flex:1}
-.lvl i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
-#microw{display:none;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--mut)}
-#hudLvl{position:absolute;top:calc(48px + env(safe-area-inset-top));left:14px;width:110px;height:5px}
-#msg{min-height:22px;margin-top:10px;font-size:14px;color:#ffb347}
-#sharebox{display:none;text-align:center}
-#qr{background:#fff;padding:10px;border-radius:12px;width:min(300px,80vw);image-rendering:pixelated;margin:6px auto;display:block}
-#link{width:100%;background:#222228;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;color:var(--mut)}
-.val{color:var(--ink);font-weight:600}
-
-/* prompter */
-#prompt{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none}
-.stage{position:absolute;inset:0;overflow:hidden}
-#text{position:absolute;left:0;right:0;top:0;padding:0 6vw;will-change:transform;color:#fff;font-weight:600;line-height:1.35;text-align:left}
-#text p{margin:0 0 .8em}
-#text .end{color:#555;text-align:center;font-size:.6em;padding-top:1em}
-#guide{position:absolute;left:0;right:0;height:0;border-top:2px solid rgba(255,59,71,.55)}
-#guide::before{content:"";position:absolute;left:0;top:-10px;border:9px solid transparent;border-left:14px solid var(--acc)}
-.hud{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px}
-#hudTop{top:0;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(#000c,#0000)}
-#hudBot{bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d)}
-#hudBot button{flex:1;font-size:20px;min-height:56px;background:#ffffff1f}
-#hudBot #bStop{background:var(--acc);color:#fff}
-#rec{display:flex;align-items:center;gap:8px;font-weight:700;font-variant-numeric:tabular-nums;font-size:18px}
-#dot{width:14px;height:14px;border-radius:50%;background:var(--acc);animation:bl 1s steps(2) infinite}
-#spd{font-size:16px;color:#ccc}
-@keyframes bl{50%{opacity:.2}}
-#count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:40vmin;font-weight:800;color:#fff;background:#000a}
-#thumb{position:absolute;right:10px;top:calc(56px + env(safe-area-inset-top));width:26vw;max-width:180px;border-radius:10px;border:2px solid #fff4;display:none;background:#111}
-#paused{white-space:nowrap;position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:18px!important;background:#000c;padding:10px 18px;border-radius:12px;font-weight:700;font-size:22px;display:none}
-
-#result{width:100%;max-height:60vh;background:#000;border-radius:12px}
-#info{color:var(--mut);font-size:14px;margin-top:8px}
-a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;padding:12px 16px;min-height:46px;background:#2a2a31;font-weight:600;flex:1 1 150px;color:var(--ink)}
+.lg{background:var(--hi),var(--glass);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),var(--sh)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+</head>
+<body>
+<div id="bgfx"></div>
+
+<!-- ============ SETUP ============ -->
+<section id="setup" class="screen on">
+<style>
+.wrap{max-width:680px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(150px + env(safe-area-inset-bottom))}
+h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.01em;margin:22px 6px 4px}
+.lede{color:var(--ink2);font-size:15px;margin:0 6px 18px}
+.sh{font-size:13px;font-weight:600;color:var(--ink2);margin:26px 20px 8px}
+.sf{font-size:13px;color:var(--ink2);margin:8px 20px 0;line-height:1.4}
+.group{border-radius:26px;overflow:hidden}
+.r{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:10px 18px;margin:0}
+.r+.r::before,.r+#microw::before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:var(--sep)}
+.r .t{flex:1;display:flex;justify-content:space-between;gap:8px}
+.r .v{color:var(--ink2);font-variant-numeric:tabular-nums}
+.r select{appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='18' viewBox='0 0 12 18'%3E%3Cpath d='M3 6l3-3 3 3M3 12l3 3 3-3' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right center;border:0;color:var(--ink2);text-align:right;text-align-last:right;padding:4px 18px 4px 0;max-width:62%;font-size:17px;text-overflow:ellipsis}
+.r.sl,.r.col{flex-direction:column;align-items:stretch;gap:10px;padding-block:13px}
+.r.sl .t,.r.col .t{flex:none}
+select[data-seg]{display:none}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--fill);border-radius:999px;padding:3px;gap:2px;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+.seg button{min-height:34px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;transition:background .25s,box-shadow .25s}
+.seg button.on{background:var(--hi),var(--glass2);font-weight:600;box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),0 4px 12px rgba(0,0,0,.12)}
+input.sw{appearance:none;-webkit-appearance:none;flex:none;width:58px;height:32px;border-radius:999px;background:var(--fill);position:relative;margin:0;transition:background .25s;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+input.sw::before{content:"";position:absolute;top:2px;left:2px;width:38px;height:28px;border-radius:999px;background:linear-gradient(180deg,#fff,#f3f4f7);box-shadow:0 3px 8px rgba(0,0,0,.16),inset 0 0 0 .5px rgba(0,0,0,.05);transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+input.sw:checked{background:var(--green)}input.sw:checked::before{transform:translateX(16px)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--fill)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:26px;margin-top:-10px;border-radius:999px;background:linear-gradient(180deg,#fff,#f3f4f7);box-shadow:0 3px 10px rgba(0,0,0,.2),inset 0 0 0 .5px rgba(0,0,0,.05)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--fill)}
+input[type=range]::-moz-range-thumb{width:38px;height:26px;border:0;border-radius:999px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+textarea{display:block;width:100%;min-height:210px;border:0;outline:0;resize:vertical;background:transparent;padding:16px 18px;font-size:17px;line-height:1.45}
+textarea::placeholder{color:var(--ink3)}
+.vf{position:relative;height:clamp(200px,36vh,400px);background:#000;border-radius:30px;overflow:hidden;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--edge2),var(--sh)}
+.vf video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#preview[style*="block"]~.ph{display:none}
+.vf .ph{display:grid;justify-items:center;gap:14px;color:rgba(255,255,255,.55);font-size:15px;text-align:center;padding:20px}
+.vf .ph svg{width:44px;height:44px}
+.pill{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 20px;border-radius:999px;color:#fff;font-size:15px;font-weight:600;background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.06) 45%),rgba(255,255,255,.12);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.14)}
+#microw{display:none;align-items:center;gap:12px}
+#micname{flex:1;color:var(--ink2);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvl{height:6px;border-radius:3px;background:var(--fill);overflow:hidden}
+#microw .lvl{flex:0 0 38%}
+.lvl i{display:block;height:100%;width:0;background:var(--green);border-radius:3px;transition:width .08s}
+.r.btnrow{justify-content:center;color:var(--blue);width:100%}
+.tb{position:fixed;z-index:5;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;border-radius:44px;padding:8px 16px}
+.tb .in{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.tbb{display:grid;justify-items:center;gap:2px;color:var(--ink);font-size:11px;font-weight:600;min-height:52px;align-content:center;border-radius:999px;opacity:.85}
+.tbb svg{width:25px;height:25px}
+#bStart{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:0;background:var(--hi),var(--glass2);box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px var(--edge2),0 6px 18px rgba(0,0,0,.16)}
+#bStart::before{content:"";width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a80,var(--red) 55%);box-shadow:inset 0 -2px 6px rgba(0,0,0,.18),0 2px 6px rgba(255,59,48,.35);transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+#bStart:active::before{transform:scale(.86)}
+#msg{position:fixed;z-index:6;left:16px;right:16px;bottom:calc(112px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:13px 20px;border-radius:26px;font-size:15px;line-height:1.4;cursor:pointer}
+#msg:empty{display:none}
+#scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .3s}
+#scrim.on{opacity:1;pointer-events:auto}
+#sharebox{position:fixed;z-index:9;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:540px;margin:0 auto;border-radius:36px;padding:8px 18px 18px;background:var(--hi),var(--sheet);transform:translateY(115%);visibility:hidden;transition:transform .45s cubic-bezier(.2,1,.3,1),visibility 0s .45s}
+#sharebox.on{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,1,.3,1)}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--ink3);margin:2px auto 4px}
+.shead{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.shead b{font-size:17px;padding-left:4px}
+.shead button{min-height:40px;padding:0 16px;border-radius:999px;font-weight:600;color:var(--blue)}
+#qr{display:block;width:min(240px,64vw);background:#fff;padding:12px;border-radius:22px;image-rendering:pixelated;margin:0 auto 8px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.cap{text-align:center;color:var(--ink2);font-size:13px;margin:0 0 14px}
+#link{width:100%;border:0;border-radius:999px;background:var(--fill);padding:12px 16px;font-size:15px;color:var(--ink2)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;font-weight:600;text-decoration:none;color:var(--blue);background:var(--hi),var(--tint);box-shadow:inset 0 1px 0 var(--edge2),inset 0 0 0 1px var(--edge2)}
+.btn.fill{color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,0) 45%),var(--blue);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(0,122,255,.3)}
+.btn.red{color:var(--red);background:var(--hi),var(--tintr)}
+.btn.plain{background:none;box-shadow:none}
+</style>
+<div class="wrap">
+  <h1>Prompter</h1>
+  <p class="lede">Paste a script, frame your shot, tap record.</p>
+
+  <div class="vf">
+    <video id="preview" playsinline muted autoplay style="display:none"></video>
+    <div class="ph">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>
+      <button class="pill" id="bCheck">Check camera</button>
+    </div>
+  </div>
+
+  <div class="sh">Script</div>
+  <div class="group lg">
+    <textarea id="script" placeholder="Paste your script here"></textarea>
+  </div>
+  <p class="sf" id="wc">Leave a blank line between paragraphs.</p>
+
+  <div class="sh">Prompter</div>
+  <div class="group lg">
+    <label class="r sl"><span class="t">Text size<span class="v" id="fsV"></span></span><input type="range" id="fs" min="28" max="110" step="2" value="48"></label>
+    <label class="r sl"><span class="t">Scroll speed<span class="v" id="spV"></span></span><input type="range" id="sp" min="1" max="15" step="1" value="4"></label>
+    <div class="r col"><span class="t">Reading line</span>
+      <select id="gl" data-seg><option value="20" data-s="Top">Top</option><option value="33" selected data-s="Upper third">Upper third</option><option value="50" data-s="Middle">Middle</option></select></div>
+    <div class="r col"><span class="t">Countdown</span>
+      <select id="cd" data-seg><option value="0" data-s="Off">None</option><option value="3" selected data-s="3 s">3 sec</option><option value="5" data-s="5 s">5 sec</option><option value="10" data-s="10 s">10 sec</option></select></div>
+    <label class="r"><span class="t">Mirror text</span><input class="sw" type="checkbox" id="mh" checked></label>
+    <label class="r"><span class="t">Flip upside down</span><input class="sw" type="checkbox" id="mv"></label>
+    <label class="r"><span class="t">Camera behind text</span><input class="sw" type="checkbox" id="bgv" checked></label>
+    <label class="r sl"><span class="t">Background dimming<span class="v" id="dimV"></span></span><input type="range" id="dim" min="0" max="90" step="5" value="55"></label>
+  </div>
+  <p class="sf">Mirror text reads correctly in your mirror. Turn it off to read the screen directly. Camera behind text shows your live shot under the script; more dimming makes the words easier to read.</p>
+
+  <div class="sh">Camera</div>
+  <div class="group lg">
+    <div class="r col"><span class="t">Lens</span>
+      <select id="cam" data-seg><option value="back" data-s="Wide">Wide</option><option value="ultra" data-s="Ultra Wide">Ultra Wide</option><option value="front" data-s="Front">Front</option></select></div>
+    <div class="r col"><span class="t">Quality</span>
+      <select id="res" data-seg><option value="720" data-s="720p">720p</option><option value="1080" selected data-s="1080p">1080p</option><option value="2160" data-s="4K">4K (if supported)</option></select></div>
+    <div class="r col"><span class="t">Frame rate</span>
+      <select id="fps" data-seg><option value="24" data-s="24">24 fps (film look)</option><option value="25" data-s="25">25 fps</option><option value="30" selected data-s="30">30 fps</option><option value="50" data-s="50">50 fps</option><option value="60" data-s="60">60 fps</option></select></div>
+    <input type="checkbox" id="pv" hidden>
+  </div>
+  <p class="sf">Use 25 or 50 fps under indoor lights in India to avoid flicker. Wide is the main back camera and gives the best quality.</p>
+
+  <div id="ctlbox" style="display:none">
+    <div class="sh">Camera controls</div>
+    <div class="group lg">
+      <div id="ctl"></div>
+      <button class="r btnrow" id="bReset">Reset to auto</button>
+    </div>
+    <p class="sf" id="ctlnote"></p>
+  </div>
+
+  <div class="sh">Audio</div>
+  <div class="group lg">
+    <label class="r"><span class="t">Microphone</span>
+      <select id="mic"><option value="">Default (auto)</option></select></label>
+    <div class="r col"><span class="t">Mic sound</span>
+      <select id="ns" data-seg><option value="1" data-s="Noise reduction">Noise reduction on</option><option value="0" data-s="Natural">Natural</option></select></div>
+    <div class="r" id="microw"><span id="micname">Mic</span><div class="lvl"><i></i></div></div>
+  </div>
+  <p class="sf">Connect a Bluetooth or wireless mic before checking the camera, then pick it here. Choose Natural for a good external mic.</p>
+  <p class="sf" id="tip" style="display:none">For full screen with no Safari bars, tap Share → Add to Home Screen and open Prompter from there. You can paste a prompter link into the script box.</p>
+</div>
+
+<div id="msg" class="lg" role="status"></div>
+
+<nav class="tb lg"><div class="in">
+  <button class="tbb" id="bOnly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 10h16M4 14h11M4 18h8"/></svg>Read only</button>
+  <button id="bStart" aria-label="Start recording">Start recording</button>
+  <button class="tbb" id="bLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2"/></svg>Link &amp; QR</button>
+</div></nav>
+
+<div id="scrim"></div>
+<div id="sharebox" class="lg" role="dialog" aria-label="Link and QR code">
+  <div class="grab"></div>
+  <div class="shead"><b>Open on your phone</b><button id="bCloseShare">Done</button></div>
+  <img id="qr" alt="QR code for this script">
+  <p class="cap">Scan with your iPhone camera. Opens with this script and settings.</p>
+  <input id="link" readonly aria-label="Link">
+  <div class="btns"><button class="btn" id="bCopy">Copy link</button><button class="btn fill" id="bShareLink">Share</button></div>
+</div>
+</section>
+
+<!-- ============ PROMPTER ============ -->
+<section id="prompt" class="screen">
+<style>
+#prompt{position:fixed;inset:0;background:#000;color:#fff;overflow:hidden;touch-action:none;z-index:20}
+.stage{position:absolute;inset:0;overflow:hidden}
+#bgcam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000}
+#bgdim{position:absolute;inset:0;background:#000;opacity:.55;display:none}
+#text{position:absolute;left:0;right:0;top:0;padding:0 6vw;text-shadow:0 2px 14px rgba(0,0,0,.7),0 0 2px rgba(0,0,0,.6);will-change:transform;font-weight:600;line-height:1.32;letter-spacing:-.01em}
+#text p{margin:0 0 .8em}
+#text .end{color:rgba(255,255,255,.3);text-align:center;font-size:.5em;font-weight:500;padding-top:1em}
+#guide{position:absolute;left:0;right:0;height:0;border-top:1.5px solid rgba(255,69,58,.5)}
+#guide::before{content:"";position:absolute;left:0;top:-8px;border:7px solid transparent;border-left:12px solid #ff453a;border-right:0}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,0) 45%),rgba(255,255,255,.1);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.35)}
+#hudTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+#rec{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,0) 50%),rgba(255,59,48,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(255,59,48,.35);color:#fff;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
+#dot{width:9px;height:9px;border-radius:50%;background:#fff;animation:bl 1.2s ease-in-out infinite}
+@keyframes bl{50%{opacity:.3}}
+#hudLvl{position:absolute;top:calc(54px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:96px;height:4px;background:rgba(255,255,255,.18)}
+#hudBot{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 20px calc(18px + env(safe-area-inset-bottom))}
+.rb{width:52px;height:52px;border-radius:50%;color:#fff;font-size:20px;display:grid;place-items:center}
+#bPause{justify-self:start}
+#bStop{width:76px;height:76px;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,0) 45%),rgba(255,255,255,.14);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1.5px rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.35);display:grid;place-items:center;font-size:0}
+#bStop::before{content:"";width:30px;height:30px;border-radius:7px;background:#ff453a}
+.spdp{justify-self:end;display:flex;align-items:center;border-radius:26px;height:52px;padding:0 4px}
+.spdp button{width:44px;height:44px;color:#fff;font-size:24px;font-weight:300}
+#spd{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+#count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:38vmin;font-weight:200;background:rgba(0,0,0,.55);font-variant-numeric:tabular-nums}
+#thumb{position:absolute;right:12px;top:calc(60px + env(safe-area-inset-top));width:26vw;max-width:170px;border-radius:12px;display:none;background:#111;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#paused{border-radius:999px!important;position:absolute;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:8px 16px;border-radius:18px;font-size:15px;font-weight:600;display:none}
+</style>
+  <video id="bgcam" playsinline muted autoplay></video>
+  <div id="bgdim"></div>
+  <div class="stage" id="stage">
+    <div id="text"></div>
+    <div id="guide"></div>
+    <video id="thumb" playsinline muted autoplay></video>
+    <div id="hudTop"><div id="rec"><span id="dot"></span><span id="time">00:00</span></div></div>
+    <div class="lvl" id="hudLvl"><i></i></div>
+    <div id="paused" class="glass">Paused · tap to continue</div>
+    <div id="hudBot">
+      <button class="rb glass" id="bPause" aria-label="Pause or play">❚❚</button>
+      <button id="bStop" aria-label="Stop">Stop</button>
+      <div class="spdp glass"><button id="bSlow" aria-label="Slower">−</button><span id="spd"></span><button id="bFast" aria-label="Faster">+</button></div>
+    </div>
+    <div id="count"></div>
+  </div>
+</section>
+
+<!-- ============ DONE ============ -->
+<section id="done" class="screen">
+<style>
+#done .wrap{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+#result{display:block;width:100%;max-height:62vh;background:#000;border-radius:30px;box-shadow:var(--sh)}
+#info{color:var(--ink2);font-size:13px;margin:8px 16px 18px;line-height:1.4}
+.stack{display:grid;gap:10px}
+</style>
+<div class="wrap">
+  <h1>Take saved</h1>
+  <p class="lede">Watch it back, then save it to Photos.</p>
+  <video id="result" controls playsinline></video>
+  <div id="info"></div>
+  <div class="stack">
+    <button class="btn fill" id="bSave">Save to Photos</button>
+    <a class="btn" id="aDl" download="take.mp4">Download</a>
+    <button class="btn red" id="bAgain">Record again</button>
+    <button class="btn plain" id="bBack">Edit script</button>
+  </div>
+</div>
+</section>
+
 <script>/* lz-string 1.5.0 (MIT) */
+/* lz-string 1.5.0 (MIT) */
 var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();"function"==typeof define&&define.amd?define(function(){return LZString}):"undefined"!=typeof module&&null!=module?module.exports=LZString:"undefined"!=typeof angular&&null!=angular&&angular.module("LZString",[]).factory("LZString",function(){return LZString});
+
 </script>
 <script>/* qrcode-generator 1.4.4 (MIT) */
+/* qrcode-generator 1.4.4 (MIT) */
 //---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -2371,117 +2572,25 @@ var qrcode = function() {
     return qrcode;
 }));
 
+
 </script>
-</head>
-<body>
-
-<!-- SETUP -->
-<section id="setup" class="screen on">
-  <h1>Prompter</h1>
-  <p class="sub">Paste your script, then tap Start. Get link + QR opens the same script on your phone.</p>
-  <textarea id="script" placeholder="Paste your script here…&#10;&#10;Leave a blank line between paragraphs."></textarea>
-
-  <div class="card grid">
-    <label>Text size <span class="val" id="fsV"></span><input type="range" id="fs" min="28" max="110" step="2" value="48"></label>
-    <label>Scroll speed <span class="val" id="spV"></span><input type="range" id="sp" min="1" max="15" step="1" value="4"></label>
-    <label>Camera
-      <select id="cam"><option value="back">Back (best quality)</option><option value="front">Front</option></select></label>
-    <label>Quality
-      <select id="res"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="2160">4K (if supported)</option></select></label>
-    <label>Frame rate
-      <select id="fps"><option value="24">24 fps (film look)</option><option value="25">25 fps (no flicker, India lights)</option><option value="30" selected>30 fps</option><option value="50">50 fps</option><option value="60">60 fps (smooth)</option></select></label>
-    <label>Countdown
-      <select id="cd"><option value="0">None</option><option value="3" selected>3 sec</option><option value="5">5 sec</option><option value="10">10 sec</option></select></label>
-    <label>Microphone
-      <select id="mic"><option value="">Default (auto)</option></select></label>
-    <label>Mic sound
-      <select id="ns"><option value="1">Noise reduction on</option><option value="0">Natural (best for good mics)</option></select></label>
-    <label>Reading line height
-      <select id="gl"><option value="20">Top</option><option value="33" selected>Upper third</option><option value="50">Middle</option></select></label>
-    <label class="chk"><input type="checkbox" id="mh" checked> Mirror left/right</label>
-    <label class="chk"><input type="checkbox" id="mv"> Flip upside down</label>
-    <label class="chk"><input type="checkbox" id="pv"> Small camera preview while recording</label>
-  </div>
-
-  <video id="preview" playsinline muted autoplay></video>
-  <div class="card" id="ctlbox" style="display:none">
-    <div style="font-weight:700;margin-bottom:4px">Camera controls</div>
-    <p class="sub" id="ctlnote" style="margin:0 0 10px"></p>
-    <div class="grid" id="ctl"></div>
-    <div class="row"><button id="bReset">Reset to auto</button></div>
-  </div>
-  <div id="microw"><span id="micname">Mic</span><div class="lvl"><i></i></div></div>
-  <div class="row">
-    <button class="pri" id="bStart">● Start recording</button>
-    <button id="bCheck">Check camera</button>
-  </div>
-  <div class="row">
-    <button id="bOnly">Prompter only (no recording)</button>
-    <button class="ok" id="bLink">Get link + QR</button>
-  </div>
-  <div id="msg"></div>
-  <p id="tip" class="sub" style="display:none;margin-top:8px">Tip: for a full screen with no Safari bars, tap Share → <b>Add to Home Screen</b> and open Prompter from there. You can paste a prompter link into the script box there.</p>
-
-  <div class="card" id="sharebox">
-    <img id="qr" alt="QR code for this script">
-    <input id="link" readonly>
-    <div class="row"><button id="bCopy">Copy link</button><button id="bShareLink">Share link</button></div>
-  </div>
-</section>
-
-<!-- PROMPTER -->
-<section id="prompt" class="screen">
-  <div class="stage" id="stage">
-    <div id="text"></div>
-    <div id="guide"></div>
-    <video id="thumb" playsinline muted autoplay></video>
-    <div class="hud" id="hudTop">
-      <div id="rec"><span id="dot"></span><span id="time">00:00</span></div>
-      <div id="spd"></div>
-    </div>
-    <div class="lvl" id="hudLvl"><i></i></div>
-    <div id="paused">Paused – tap to continue</div>
-    <div class="hud" id="hudBot">
-      <button id="bSlow" aria-label="Slower">−</button>
-      <button id="bPause">❚❚</button>
-      <button id="bFast" aria-label="Faster">+</button>
-      <button id="bStop">■ Stop</button>
-    </div>
-    <div id="count"></div>
-  </div>
-</section>
-
-<!-- DONE -->
-<section id="done" class="screen">
-  <h1>Take saved</h1>
-  <video id="result" controls playsinline></video>
-  <div id="info"></div>
-  <div class="row">
-    <button class="pri" id="bSave">Save / Share video</button>
-    <a class="btn" id="aDl" download="take.mp4">Download</a>
-  </div>
-  <div class="row">
-    <button class="ok" id="bAgain">Record again</button>
-    <button id="bBack">Edit script</button>
-  </div>
-</section>
-
 <script>
 {
 const $ = id => document.getElementById(id);
-const S = ['fs','sp','cam','res','fps','cd','gl','mh','mv','pv','ns'];
+const S = ['fs','sp','cam','res','fps','cd','gl','mh','mv','pv','ns','bgv','dim'];
 let camPref = '', ctlVals = {};
 let micPref = '', ac = null, mraf = 0;
 let stream = null, rec = null, chunks = [], blob = null, file = null, wake = null;
 let pos = 0, playing = false, last = 0, maxPos = 0, raf = 0, recStart = 0, recording = false;
 
-const msg = t => $('msg').textContent = t || '';
+let msgT = 0;
+const msg = t => { $('msg').textContent = t || ''; clearTimeout(msgT); if (t && /✓/.test(t)) msgT = setTimeout(() => $('msg').textContent = '', 4500); };
 const val = id => { const e = $(id); return e.type === 'checkbox' ? e.checked : e.value; };
 const setVal = (id, v) => { const e = $(id); if (!e || v == null) return; if (e.type === 'checkbox') e.checked = v === true || v === '1'; else e.value = v; };
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pxs = () => +val('sp') * 7 * (+val('fs') / 56);   // pixels per second
 
-function labels(){ $('fsV').textContent = val('fs') + 'px'; $('spV').textContent = val('sp'); }
+function labels(){ $('fsV').textContent = val('fs') + 'px'; $('spV').textContent = val('sp'); $('dimV').textContent = val('dim') + '%'; }
 function save(){ try{ const o = {script: $('script').value, mic: val('mic') || micPref, camId: val('cam').startsWith('id:') ? val('cam') : camPref, ctl: ctlVals}; S.forEach(k => o[k] = val(k)); localStorage.setItem('prompter', JSON.stringify(o)); }catch(e){} }
 
 // ---------- encode / decode script in link ----------
@@ -2512,14 +2621,16 @@ function loadHash(){
 }
 
 // ---------- camera ----------
-function stopStream(){ if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; cancelAnimationFrame(mraf); try { ac?.close(); } catch(e){} ac = null; }
+function stopStream(){ if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; try { $('bgcam').srcObject = null; $('thumb').srcObject = null; } catch(e){} cancelAnimationFrame(mraf); try { ac?.close(); } catch(e){} ac = null; }
 async function getStream(){
   stopStream();
   if (!window.isSecureContext) throw new Error('Camera is blocked because this page is not on an https:// address (it was opened as a downloaded file or over http). Upload it to GitHub Pages and open the https link.');
   if (inApp) throw new Error('You opened this inside another app (WhatsApp/Instagram/scanner etc.). Tap ⋮ or Share → "Open in Chrome" / "Open in Safari", then try again.');
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the camera. Open the link in Chrome (Android) or Safari (iPhone).');
   const h = +val('res'), w = Math.round(h * 16 / 9);
-  const cv = val('cam'), devId = cv.startsWith('id:') ? cv.slice(3) : '';
+  const cv = val('cam');
+  const devId = cv === 'front' ? '' : await lensId(cv);
+  lensNote = (cv === 'ultra' && !devId) ? ' Ultra Wide isn\'t available in this browser on this phone, so Wide is used.' : '';
   const face = cv === 'front' ? 'user' : 'environment';
   const nr = val('ns') !== '0', micId = val('mic');
   const audio = {echoCancellation: nr, noiseSuppression: nr, autoGainControl: nr, channelCount: {ideal: 1}};
@@ -2553,13 +2664,23 @@ function friendly(e){
   }[n];
   return (t || 'Camera error.') + '  [' + n + (m ? ': ' + m : '') + ']';
 }
+let lensNote = '';
+async function lensId(kind){
+  try {
+    const vids = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    let ds = await vids();
+    if (ds.length && !ds.some(d => d.label)) {
+      try { const t = await navigator.mediaDevices.getUserMedia({video: true}); t.getTracks().forEach(x => x.stop()); } catch(e){}
+      ds = await vids();
+    }
+    const L = d => (d.label || '').toLowerCase();
+    if (kind === 'ultra') return ds.find(d => /ultra/.test(L(d)))?.deviceId || '';
+    return ds.find(d => /back|rear|environment/.test(L(d)) && !/ultra|tele|dual|triple|depth/.test(L(d)))?.deviceId || '';
+  } catch(e){ return ''; }
+}
 async function listMics(){
   try {
     const all = await navigator.mediaDevices.enumerateDevices();
-    const cams = all.filter(d => d.kind === 'videoinput' && d.label);
-    const cs = $('cam'), cc = cs.value.startsWith('id:') ? cs.value : (cs.value === 'front' ? 'front' : (camPref || cs.value));
-    cs.innerHTML = '<option value="back">Back (auto)</option><option value="front">Front</option>' + cams.map(d => `<option value="id:${esc(d.deviceId)}">Lens: ${esc(d.label)}</option>`).join('');
-    cs.value = [...cs.options].some(o => o.value === cc) ? cc : (cc === 'front' ? 'front' : 'back');
     const ds = all.filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
     const sel = $('mic'), cur = sel.value || micPref;
     sel.innerHTML = '<option value="">Default (auto)</option>' + ds.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Microphone ' + (i + 1))}</option>`).join('');
@@ -2599,10 +2720,10 @@ function buildControls(){
   $('ctlnote').textContent = fr + (have.length ? 'Showing what this phone lets the browser control.' : 'This browser gives no extra camera controls.') + (missing.length ? ' Not available in this browser: ' + missing.join(', ') + '.' : '');
   wrap.innerHTML = have.map(([k, name, ty]) => {
     const cur = st[k];
-    if (ty === 'b') return `<label class="chk"><input type="checkbox" data-k="${k}" ${cur ? 'checked' : ''}> ${name}</label>`;
-    if (ty === 'm') return `<label>${name}<select data-k="${k}">${caps[k].map(m => `<option ${m === cur ? 'selected' : ''}>${esc(String(m))}</option>`).join('')}</select></label>`;
+    if (ty === 'b') return `<label class="r"><span class="t">${name}</span><input class="sw" type="checkbox" data-k="${k}" ${cur ? 'checked' : ''}></label>`;
+    if (ty === 'm') return `<label class="r"><span class="t">${name}</span><select data-k="${k}">${caps[k].map(m => `<option ${m === cur ? 'selected' : ''}>${esc(String(m))}</option>`).join('')}</select></label>`;
     const c = caps[k], step = c.step || ((c.max - c.min) / 100), v = cur ?? c.min;
-    return `<label>${name} <span class="val" id="v_${k}">${+(+v).toFixed(2)}</span><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${step}" value="${v}"></label>`;
+    return `<label class="r sl"><span class="t">${name}<span class="v" id="v_${k}">${+(+v).toFixed(2)}</span></span><input type="range" data-k="${k}" min="${c.min}" max="${c.max}" step="${step}" value="${v}"></label>`;
   }).join('');
   wrap.querySelectorAll('[data-k]').forEach(e => {
     const k = e.dataset.k;
@@ -2687,6 +2808,7 @@ function layout(){
   t.style.paddingBottom = (H - g) + 'px';
   $('guide').style.top = g + 'px';
   $('stage').style.transform = `scale(${val('mh') ? -1 : 1},${val('mv') ? -1 : 1})`;
+  $('bgcam').style.transform = `scale(${val('mh') ? 1 : -1},${val('mv') ? -1 : 1})`;
   maxPos = Math.max(0, t.scrollHeight - H);
 }
 function render(){
@@ -2694,7 +2816,7 @@ function render(){
   $('text').innerHTML = paras.join('') + '<div class="end">— END —</div>';
 }
 function hud(){
-  $('spd').textContent = 'Speed ' + val('sp');
+  $('spd').textContent = val('sp');
   $('bPause').textContent = playing ? '❚❚' : '▶';
   $('paused').style.display = (!playing && $('count').style.display !== 'flex') ? 'block' : 'none';
 }
@@ -2724,6 +2846,9 @@ async function begin(withCam){
   $('hudLvl').style.display = withCam ? 'block' : 'none';
   $('thumb').style.display = (withCam && val('pv')) ? 'block' : 'none';
   if (withCam) { $('thumb').srcObject = stream; $('thumb').play?.().catch(()=>{}); }
+  const showBg = withCam && val('bgv');
+  $('bgcam').style.display = $('bgdim').style.display = showBg ? 'block' : 'none';
+  if (showBg) { $('bgcam').srcObject = stream; $('bgcam').play?.().catch(()=>{}); $('bgdim').style.opacity = +val('dim') / 100; }
   render(); show('prompt'); pos = 0; playing = false; last = 0;
   try { await document.documentElement.requestFullscreen?.({navigationUI: 'hide'}); } catch(e){}
   try { wake = await navigator.wakeLock?.request('screen'); } catch(e){}
@@ -2744,7 +2869,7 @@ function speed(d){ const e = $('sp'); e.value = Math.max(1, Math.min(15, +e.valu
 function toggle(){ if ($('count').style.display === 'flex') return; playing = !playing; last = 0; hud(); }
 
 // ---------- events ----------
-['fs','sp'].forEach(k => $(k).addEventListener('input', () => { labels(); save(); }));
+['fs','sp','dim'].forEach(k => $(k).addEventListener('input', () => { labels(); save(); }));
 S.forEach(k => $(k).addEventListener('change', save));
 $('script').addEventListener('input', () => {
   const v = $('script').value.trim();
@@ -2759,7 +2884,7 @@ $('bStart').onclick = () => begin(true);
 $('bOnly').onclick = () => begin(false);
 $('bCheck').onclick = async () => {
   msg('');
-  try { await getStream(); const v = $('preview'); v.srcObject = stream; v.style.display = 'block'; v.play?.().catch(()=>{}); msg('Camera working ✓ ' + (camInfo() || '') + '  ·  Mic: ' + micLabel() + ' — speak and watch the green bar.'); }
+  try { await getStream(); const v = $('preview'); v.srcObject = stream; v.style.display = 'block'; v.play?.().catch(()=>{}); msg('Camera working ✓ ' + (vtrack()?.label ? vtrack().label + ' · ' : '') + (camInfo() || '') + '  ·  Mic: ' + micLabel() + ' — speak and watch the green bar.' + lensNote); }
   catch (e) { msg(e.message || friendly(e)); }
 };
 ['cam','mic','ns','res','fps'].forEach(k => $(k).addEventListener('change', () => { if (k === 'mic') micPref = val('mic'); if (k === 'cam') camPref = val('cam').startsWith('id:') ? val('cam') : ''; save(); if (stream && $('preview').style.display === 'block') $('bCheck').onclick(); }));
@@ -2770,7 +2895,7 @@ $('bLink').onclick = () => {
   if (!$('script').value.trim()) { msg('Paste a script first.'); return; }
   if (location.protocol === 'file:') msg('Note: this page is opened as a local file. Host it (e.g. GitHub Pages) so your phone can open the link.');
   const link = makeLink();
-  $('link').value = link; $('sharebox').style.display = 'block';
+  $('link').value = link; openSheet();
   try {
     const q = qrcode(0, 'L'); q.addData(link); q.make();
     $('qr').src = q.createDataURL(6, 2); $('qr').style.display = 'block';
@@ -2778,7 +2903,6 @@ $('bLink').onclick = () => {
     $('qr').style.display = 'none';
     msg(window.qrcode ? 'Script is too long for a QR code. Use the link instead.' : 'QR maker did not load. Use the link instead.');
   }
-  $('sharebox').scrollIntoView({behavior: 'smooth'});
 };
 $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('link').value); $('bCopy').textContent = 'Copied ✓'; } catch(e) { $('link').select(); } };
 $('bShareLink').onclick = async () => { try { await navigator.share({title: 'Teleprompter script', url: $('link').value}); } catch(e){} };
@@ -2818,7 +2942,28 @@ const standalone = navigator.standalone || matchMedia('(display-mode: standalone
 if (/iPhone|iPad/.test(navigator.userAgent) && !standalone && !inApp && window.isSecureContext) $('tip').style.display = 'block';
 if (inApp) msg('⚠ Opened inside another app. Camera may not work here: tap ⋮ / Share → "Open in Chrome" or "Open in Safari".');
 else if (!window.isSecureContext) msg('⚠ Opened as a file, not from an https link, so the camera will be blocked. Host it on GitHub Pages first.');
-if (fromLink && !inApp && window.isSecureContext) { save(); msg('Script loaded ✓ Put the phone in position and tap Start recording.'); $('bStart').scrollIntoView(); }
+if (fromLink && !inApp && window.isSecureContext) { save(); msg('Script loaded ✓ Put the phone in position and tap Start recording.'); }
+
+// ---------- iOS-style UI helpers ----------
+function syncSeg(){ document.querySelectorAll('select[data-seg]').forEach(s => s.nextElementSibling?.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === s.value))); }
+document.querySelectorAll('select[data-seg]').forEach(s => {
+  const d = document.createElement('div'); d.className = 'seg'; d.setAttribute('role', 'radiogroup');
+  d.innerHTML = [...s.options].map(o => `<button type="button" role="radio" data-v="${esc(o.value)}">${esc(o.dataset.s || o.textContent)}</button>`).join('');
+  d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; s.value = b.dataset.v; s.dispatchEvent(new Event('change')); syncSeg(); });
+  s.after(d); s.addEventListener('change', syncSeg);
+});
+function wc(){
+  const n = ($('script').value.trim().match(/\S+/g) || []).length;
+  const sec = Math.round(n / 150 * 60);
+  $('wc').textContent = n ? `${n} words · about ${sec < 60 ? sec + ' sec' : Math.floor(sec / 60) + ' min ' + (sec % 60) + ' sec'} at a normal pace` : 'Leave a blank line between paragraphs.';
+}
+$('script').addEventListener('input', wc);
+function openSheet(){ $('scrim').classList.add('on'); $('sharebox').classList.add('on'); $('bCopy').textContent = 'Copy link'; }
+function closeSheet(){ $('scrim').classList.remove('on'); $('sharebox').classList.remove('on'); }
+$('scrim').onclick = closeSheet; $('bCloseShare').onclick = closeSheet;
+$('msg').onclick = () => msg('');
+if (!['back','ultra','front'].includes(val('cam'))) $('cam').value = 'back';
+syncSeg(); wc();
 }
 </script>
 </body>
